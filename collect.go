@@ -7,19 +7,6 @@ import (
 	"time"
 )
 
-// record is one line of output: one kind of facts about one host, complete
-// in itself, so that the lines of several producers can be concatenated.
-type record struct {
-	Kind            string `json:"kind"`
-	KindVersion     int    `json:"kind_version"`
-	Host            string `json:"host"`
-	MachineID       string `json:"machine_id"`
-	GeneratedAt     string `json:"generated_at"`
-	Producer        string `json:"producer"`
-	ProducerVersion string `json:"producer_version"`
-	Data            any    `json:"data"`
-}
-
 // facts holds one field per collector. Every field is set after a
 // successful run.
 type facts struct {

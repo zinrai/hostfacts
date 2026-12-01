@@ -1,11 +1,9 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"time"
 )
@@ -50,17 +48,4 @@ func run() error {
 	// Printed only now, after every collector succeeded: a run cut short
 	// would otherwise leave lines that look like a complete host.
 	return printRecords(os.Stdout, records)
-}
-
-func printRecords(w io.Writer, records []record) error {
-	enc := json.NewEncoder(w)
-	// No HTML escaping: it would print "R&D" as "R\u0026D", valid JSON that
-	// grep no longer finds.
-	enc.SetEscapeHTML(false)
-	for _, r := range records {
-		if err := enc.Encode(r); err != nil {
-			return err
-		}
-	}
-	return nil
 }
