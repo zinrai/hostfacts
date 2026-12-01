@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hostfacts record",
+  "description": "A record as hostfacts prints it: the record of record.schema.json, copied here as $defs/record so that this file stands alone, narrowed to hostfacts' kinds. producer_version is the release version such as 1.2.3, or dev for a build that is not a release.",
+  "$ref": "#/$defs/record",
+  "oneOf": [
+    {
+      "properties": {
+        "kind": { "const": "os" },
+        "kind_version": { "const": 1 },
+        "producer": { "const": "hostfacts" },
+        "data": { "$ref": "#/$defs/os" }
+      }
+    },
+    {
+      "properties": {
+        "kind": { "const": "dmi" },
+        "kind_version": { "const": 1 },
+        "producer": { "const": "hostfacts" },
+        "data": { "$ref": "#/$defs/dmi" }
+      }
+    },
+    {
+      "properties": {
+        "kind": { "const": "cpu" },
+        "kind_version": { "const": 1 },
+        "producer": { "const": "hostfacts" },
+        "data": { "$ref": "#/$defs/cpu" }
+      }
+    },
+    {
+      "properties": {
+        "kind": { "const": "memory" },
+        "kind_version": { "const": 1 },
+        "producer": { "const": "hostfacts" },
+        "data": { "$ref": "#/$defs/memory" }
+      }
+    },
+    {
+      "properties": {
+        "kind": { "const": "pci" },
+        "kind_version": { "const": 1 },
+        "producer": { "const": "hostfacts" },
+        "data": { "$ref": "#/$defs/pci" }
+      }
+    },
+    {
+      "properties": {
+        "kind": { "const": "block" },
+        "kind_version": { "const": 1 },
+        "producer": { "const": "hostfacts" },
+        "data": { "$ref": "#/$defs/block" }
+      }
+    },
+    {
+      "properties": {
+        "kind": { "const": "net" },
+        "kind_version": { "const": 1 },
+        "producer": { "const": "hostfacts" },
+        "data": { "$ref": "#/$defs/net" }
+      }
+    }
+  ],
+  "$defs": {
+    "record": {
+      "title": "record",
+      "description": "One line of output: one kind of facts about one host. hostfacts and every other producer print records of this form, so that concatenating lines merges them.",
+      "type": "object",
+      "required": ["kind", "kind_version", "host", "machine_id", "generated_at", "producer", "producer_version", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "description": "What data describes.", "type": "string", "minLength": 1 },
+        "kind_version": {
+          "description": "Version of data for this kind. Within a version, properties are only added.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "host": {
+          "description": "Kernel hostname of the host the record is about: /proc/sys/kernel/hostname, what uname -n prints. A name for people; not unique before a host is provisioned.",
+          "type": "string",
+          "minLength": 1
+        },
+        "machine_id": {
+          "description": "Content of /etc/machine-id of that host. Records with the same machine_id are about the same host.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "generated_at": { "description": "When the facts were read.", "type": "string", "format": "date-time" },
+        "producer": { "description": "Tool that wrote the record.", "type": "string", "minLength": 1 },
+        "producer_version": { "description": "Version of that tool.", "type": "string", "minLength": 1 },
+        "data": { "description": "Always an object, so that properties can be added beside a list.", "type": "object" }
+      }
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "kernelInteger": {
+      "description": "As the kernel prints it, the values it uses for unknown included, such as -1 or 255.",
+      "type": "integer"
+    },
+    "hexID": { "type": "string", "pattern": "^0x[0-9a-f]+$" },
+    "pciAddress": {
+      "description": "domain:bus:device.function, as named under /sys/bus/pci/devices.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\\.[0-7]$"
+    },
+    "os": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kernel_release": { "type": "string" },
+        "kernel_version": { "type": "string" },
+        "id": { "type": "string", "description": "ID from os-release(5)." },
+        "version_id": { "type": "string" },
+        "pretty_name": { "type": "string" }
+      }
+    },
+    "dmi": {
+      "type": "object",
+      "required": ["system", "baseboard", "chassis", "bios"],
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "vendor": { "type": "string" },
+            "product": { "type": "string" },
+            "version": { "type": "string" },
+            "serial": { "type": "string" },
+            "uuid": { "type": "string" }
+          }
+        },
+        "baseboard": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "vendor": { "type": "string" },
+            "product": { "type": "string" },
+            "version": { "type": "string" },
+            "serial": { "type": "string" }
+          }
+        },
+        "chassis": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "vendor": { "type": "string" },
+            "type": {
+              "$ref": "#/$defs/count",
+              "description": "SMBIOS chassis type number (DSP0134, 7.4.1), e.g. 23 for a rack mount chassis."
+            },
+            "serial": { "type": "string" }
+          }
+        },
+        "bios": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "vendor": { "type": "string" }, "version": { "type": "string" }, "date": { "type": "string" } }
+        }
+      }
+    },
+    "cpu": {
+      "type": "object",
+      "required": ["logical_cpus", "packages"],
+      "additionalProperties": false,
+      "properties": {
+        "logical_cpus": { "$ref": "#/$defs/count" },
+        "packages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "cores", "threads"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/count" },
+              "vendor": { "type": "string" },
+              "model": { "type": "string" },
+              "microcode": { "type": "string" },
+              "cores": { "$ref": "#/$defs/count" },
+              "threads": { "$ref": "#/$defs/count" }
+            }
+          }
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "required": ["total_bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "total_bytes": {
+          "$ref": "#/$defs/count",
+          "description": "MemTotal of /proc/meminfo: memory usable by the kernel, less than the installed modules add up to."
+        },
+        "modules": {
+          "description": "SMBIOS type 17, one per slot, empty slots included.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/memoryModule" }
+        },
+        "edac": { "type": "array", "items": { "$ref": "#/$defs/edacController" } }
+      }
+    },
+    "memoryModule": {
+      "type": "object",
+      "required": ["locator", "installed"],
+      "additionalProperties": false,
+      "properties": {
+        "locator": {
+          "type": "string",
+          "description": "Slot name as the firmware gives it; it often, but not always, matches the board's silkscreen."
+        },
+        "bank_locator": { "type": "string" },
+        "installed": { "type": "boolean" },
+        "size_mb": { "$ref": "#/$defs/count" },
+        "type": { "type": "string", "description": "DDR4, DDR5, ...; 0xNN for a type this version does not name." },
+        "speed_mts": { "$ref": "#/$defs/count" },
+        "configured_speed_mts": { "$ref": "#/$defs/count" },
+        "rank": { "$ref": "#/$defs/count" },
+        "manufacturer": { "type": "string" },
+        "serial": { "type": "string" },
+        "part_number": { "type": "string" },
+        "asset_tag": { "type": "string" }
+      }
+    },
+    "edacController": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "mc_name": { "type": "string" },
+        "ce_count": { "$ref": "#/$defs/count" },
+        "ue_count": { "$ref": "#/$defs/count" },
+        "dimms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "label": { "type": "string" },
+              "location": { "type": "string" },
+              "size_mb": { "$ref": "#/$defs/count" },
+              "ce_count": { "$ref": "#/$defs/count" },
+              "ue_count": { "$ref": "#/$defs/count" }
+            }
+          }
+        }
+      }
+    },
+    "pci": {
+      "type": "object",
+      "required": ["devices"],
+      "additionalProperties": false,
+      "properties": { "devices": { "type": "array", "items": { "$ref": "#/$defs/pciDevice" } } }
+    },
+    "pciDevice": {
+      "type": "object",
+      "description": "IDs are numeric, not names: map them with your own copy of pci.ids.",
+      "required": ["address", "vendor", "device", "class"],
+      "additionalProperties": false,
+      "properties": {
+        "address": { "$ref": "#/$defs/pciAddress" },
+        "vendor": { "$ref": "#/$defs/hexID" },
+        "device": { "$ref": "#/$defs/hexID" },
+        "subsystem_vendor": { "$ref": "#/$defs/hexID" },
+        "subsystem_device": { "$ref": "#/$defs/hexID" },
+        "class": { "$ref": "#/$defs/hexID" },
+        "revision": { "$ref": "#/$defs/hexID" },
+        "driver": { "type": "string" },
+        "slot": { "type": "string", "description": "Physical slot name from /sys/bus/pci/slots." },
+        "numa_node": { "$ref": "#/$defs/kernelInteger" },
+        "link_speed": { "type": "string", "description": "As the kernel prints it, e.g. \"8.0 GT/s PCIe\" or \"Unknown\"." },
+        "link_width": { "$ref": "#/$defs/kernelInteger" },
+        "max_link_speed": { "type": "string", "description": "As the kernel prints it." },
+        "max_link_width": { "$ref": "#/$defs/kernelInteger" },
+        "aer": {
+          "description": "PCIe AER counters by severity, counter names as the kernel prints them.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "correctable": { "$ref": "#/$defs/counters" },
+            "nonfatal": { "$ref": "#/$defs/counters" },
+            "fatal": { "$ref": "#/$defs/counters" }
+          }
+        }
+      }
+    },
+    "counters": { "type": "object", "additionalProperties": { "$ref": "#/$defs/count" } },
+    "block": {
+      "type": "object",
+      "required": ["devices"],
+      "additionalProperties": false,
+      "properties": {
+        "devices": {
+          "description": "Whole disks that have a parent device. Partitions, loop, dm, md and nbd have none and are left out. An NVMe disk is listed once, as its namespace (nvme0n1); the per-path devices of NVMe multipath (nvme0c0n1) are left out.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/blockDevice" }
+        }
+      }
+    },
+    "blockDevice": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "size_bytes": { "$ref": "#/$defs/count" },
+        "rotational": { "type": "boolean" },
+        "removable": {
+          "type": "boolean",
+          "description": "True for optical drives, card readers and BMC virtual media, which the kernel lists as disks."
+        },
+        "logical_block_size": { "$ref": "#/$defs/count" },
+        "physical_block_size": { "$ref": "#/$defs/count" },
+        "vendor": { "type": "string" },
+        "model": { "type": "string" },
+        "serial": { "type": "string" },
+        "firmware": { "type": "string" },
+        "wwid": { "type": "string" },
+        "pci_addresses": {
+          "description": "PCI functions the disk is reached through: the NVMe controller, or the HBA a SATA or SAS disk sits behind. A list because an NVMe disk with several controllers is reached through several functions.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/pciAddress" }
+        }
+      }
+    },
+    "net": {
+      "type": "object",
+      "required": ["interfaces"],
+      "additionalProperties": false,
+      "properties": {
+        "interfaces": {
+          "description": "Interfaces that have a parent device. Bonds, bridges, VLANs and veth have none and are left out; a NIC names the bond it belongs to in master.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/netInterface" }
+        }
+      }
+    },
+    "netInterface": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "mac_address": {
+          "type": "string",
+          "description": "Current address. A bond overwrites it on its slaves, so they share one; use permanent_mac_address for those."
+        },
+        "permanent_mac_address": { "type": "string", "description": "Address before a bond overwrote it; present only on bond slaves." },
+        "mtu": { "$ref": "#/$defs/count" },
+        "oper_state": { "type": "string" },
+        "speed_mbps": { "$ref": "#/$defs/kernelInteger" },
+        "duplex": { "type": "string", "description": "As the kernel prints it, e.g. half, full or unknown." },
+        "driver": {
+          "type": "string",
+          "description": "Driver of the parent device, e.g. ixgbe, or virtio_net under virtio."
+        },
+        "pci_address": { "$ref": "#/$defs/pciAddress" },
+        "master": { "type": "string", "description": "Bond or bridge this interface is enslaved to." }
+      }
+    }
+  }
+}
