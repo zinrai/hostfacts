@@ -4,6 +4,7 @@ import "path/filepath"
 
 type netFacts struct {
 	Interfaces []netInterface `json:"interfaces"`
+	Addresses  []netAddress   `json:"addresses"`
 }
 
 type netInterface struct {
@@ -37,7 +38,11 @@ func collectNet(root string, f *facts) error {
 		}
 		interfaces = append(interfaces, readNetInterface(dev, chain))
 	}
-	f.Net = &netFacts{Interfaces: interfaces}
+	addresses, err := readAddresses(root)
+	if err != nil {
+		return err
+	}
+	f.Net = &netFacts{Interfaces: interfaces, Addresses: addresses}
 	return nil
 }
 

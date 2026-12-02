@@ -3,11 +3,11 @@
 hostfacts prints the hardware and OS facts of the local Linux host as JSON
 Lines, one record per kind of fact: system and board serials, CPU packages,
 memory slots with their serials, ECC counters, PCI devices with PCIe AER
-counters, disks and NICs.
+counters, disks, NICs and the IP addresses of every interface.
 
-It never runs a command. Every fact is read from procfs, sysfs and the
-SMBIOS table the kernel exports, so it is a single static binary that needs
-nothing else installed.
+It never runs a command. Every fact is read from what the kernel exports:
+procfs, sysfs, the SMBIOS table and, for IP addresses, rtnetlink. It is a
+single static binary that needs nothing else installed.
 
 Each record is complete in itself. Facts that only a vendor tool can give
 (hardware RAID, GPU, BMC) come from other producers printing records of the
@@ -140,6 +140,11 @@ the `device` link or a position in the path.
 Some of the attributes it reads are `testing` rather than `stable` in the
 kernel's `Documentation/ABI`, or not documented there at all; they were
 checked against the Linux 7.4 development tree of 2026-11-30.
+
+IP addresses are read over rtnetlink (`RTM_GETADDR`), not procfs or sysfs:
+neither holds an interface's IPv4 addresses. They are listed for every
+interface, the bonds, bridges, VLANs and loopback included, apart from the
+NICs: a server's address is usually on its bond or VLAN, not on a NIC.
 
 ## License
 

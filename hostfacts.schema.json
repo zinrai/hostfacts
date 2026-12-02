@@ -328,13 +328,18 @@
     },
     "net": {
       "type": "object",
-      "required": ["interfaces"],
+      "required": ["interfaces", "addresses"],
       "additionalProperties": false,
       "properties": {
         "interfaces": {
           "description": "Interfaces that have a parent device. Bonds, bridges, VLANs and veth have none and are left out; a NIC names the bond it belongs to in master.",
           "type": "array",
           "items": { "$ref": "#/$defs/netInterface" }
+        },
+        "addresses": {
+          "description": "Every address of every interface, as rtnetlink reports it: on bonds, bridges, VLANs and the loopback too, which interfaces leaves out.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/netAddress" }
         }
       }
     },
@@ -359,6 +364,22 @@
         },
         "pci_address": { "$ref": "#/$defs/pciAddress" },
         "master": { "type": "string", "description": "Bond or bridge this interface is enslaved to." }
+      }
+    },
+    "netAddress": {
+      "type": "object",
+      "required": ["interface", "address", "prefix_length", "scope"],
+      "additionalProperties": false,
+      "properties": {
+        "interface": { "type": "string", "description": "Name of the interface the address is on." },
+        "address": { "type": "string", "description": "IPv4 dotted, or IPv6 in the compressed form of RFC 5952." },
+        "prefix_length": { "type": "integer", "minimum": 0, "maximum": 128 },
+        "scope": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "ifa_scope as the kernel reports it: 0 universe, 253 link, 254 host."
+        }
       }
     }
   }
