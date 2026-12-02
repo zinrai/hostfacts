@@ -48,12 +48,17 @@ $ hostfacts -version
   run takes tens of milliseconds; a sysfs read can block on a wedged device,
   and when the time runs out hostfacts exits non-zero and names the
   collectors that did not finish.
+- `-output FILE`: write to FILE instead of stdout. FILE is replaced in one
+  rename, so a reader sees the previous run or this one, never a part; when
+  the run fails, FILE is left as it was. It is created with mode 0640, since
+  only root can read the serials: a reader that does not run as root needs
+  the group, which a setgid directory gives every file created in it.
 
 hostfacts must run as root: as non-root, serials and the SMBIOS table are
 unreadable, and the output would look like absent hardware.
 
-The output goes to stdout. Send or store it with the tools you already use;
-the examples here use `jq`:
+The output goes to stdout or to the file given. Send or store it with the
+tools you already use; the examples here use `jq`:
 
 ```bash
 $ sudo hostfacts | jq 'select(.kind == "memory") | .data.modules'

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -8,7 +9,7 @@ import (
 	"time"
 )
 
-const usage = "usage: hostfacts [-timeout DURATION] | hostfacts -version"
+const usage = "usage: hostfacts [-timeout DURATION] [-output FILE] | hostfacts -version"
 
 func main() {
 	if err := run(); err != nil {
@@ -23,6 +24,7 @@ func run() error {
 	// operator has nothing to decide. A healthy run takes tens of
 	// milliseconds.
 	timeout := flag.Duration("timeout", 10*time.Second, "how long to wait for all collectors")
+	output := flag.String("output", "", "write to `FILE`, replaced whole, instead of stdout")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if flag.NArg() > 0 {
@@ -47,5 +49,9 @@ func run() error {
 	}
 	// Printed only now, after every collector succeeded: a run cut short
 	// would otherwise leave lines that look like a complete host.
-	return printRecords(os.Stdout, records)
+	var out bytes.Buffer
+	if err := printRecords(&out, records); err != nil {
+		return err
+	}
+	return writeOutput(*output, out.Bytes())
 }
