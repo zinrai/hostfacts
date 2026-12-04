@@ -217,14 +217,15 @@ func moduleSpeed(s smbiosStructure, off, extOff int) *int64 {
 	if !ok || v == 0 {
 		return nil
 	}
-	speed := int64(v)
-	if v == 0xFFFF {
-		ext, ok := s.u32(extOff)
-		if !ok {
-			return nil
-		}
-		speed = int64(ext & 0x7FFFFFFF)
+	if v != 0xFFFF {
+		speed := int64(v)
+		return &speed
 	}
+	ext, ok := s.u32(extOff)
+	if !ok {
+		return nil
+	}
+	speed := int64(ext & 0x7FFFFFFF)
 	return &speed
 }
 
