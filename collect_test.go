@@ -98,6 +98,36 @@ func TestRecordOfAnotherProducerConformsToRecordSchemaOnly(t *testing.T) {
 	}
 }
 
+// A name no property of the kind has would tell a reader nothing, and it
+// would list the servers of one model one by one without anyone seeing
+// why. Against the schema, not the data of a test host: that host has no
+// address.
+func TestPerHostNamesPropertiesOfItsKindsData(t *testing.T) {
+	defs := mustReadSchema(t, hostfactsSchema)["$defs"].(map[string]any)
+
+	for _, r := range mustCollect(t, bareHost(t)) {
+		defined := map[string]bool{}
+		notePropertyNames(defs, defs[r.Kind], defined)
+		if i := slices.IndexFunc(r.PerHost, func(key string) bool { return !defined[key] }); i >= 0 {
+			t.Errorf("%s: per_host names %q, which the data of %s in %s does not define", r.Kind, r.PerHost[i], r.Kind, hostfactsSchema)
+		}
+	}
+}
+
+func notePropertyNames(defs map[string]any, schema any, names map[string]bool) {
+	object, _ := schema.(map[string]any)
+	if ref, ok := object["$ref"].(string); ok {
+		notePropertyNames(defs, defs[strings.TrimPrefix(ref, "#/$defs/")], names)
+	}
+	properties, _ := object["properties"].(map[string]any)
+	for name := range properties {
+		names[name] = true
+	}
+	for _, sub := range object {
+		notePropertyNames(defs, sub, names)
+	}
+}
+
 // A consumer told "no line means not collected" relies on every kind being
 // there, and puts the lines of a run together again by machine_id and
 // generated_at.
