@@ -15,11 +15,7 @@ type record struct {
 	GeneratedAt     string `json:"generated_at"`
 	Producer        string `json:"producer"`
 	ProducerVersion string `json:"producer_version"`
-	// PerHost names the properties in Data whose values every host has of
-	// its own. A reader of many hosts' records is told, not left to find
-	// out: it would have to compare the values of every host.
-	PerHost []string `json:"per_host,omitempty"`
-	Data    any      `json:"data"`
+	Data            any    `json:"data"`
 }
 
 func printRecords(w io.Writer, records []record) error {

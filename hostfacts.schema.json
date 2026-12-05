@@ -9,7 +9,6 @@
         "kind": { "const": "os" },
         "kind_version": { "const": 1 },
         "producer": { "const": "hostfacts" },
-        "per_host": false,
         "data": { "$ref": "#/$defs/os" }
       }
     },
@@ -18,7 +17,6 @@
         "kind": { "const": "dmi" },
         "kind_version": { "const": 1 },
         "producer": { "const": "hostfacts" },
-        "per_host": { "const": ["serial", "uuid"] },
         "data": { "$ref": "#/$defs/dmi" }
       }
     },
@@ -27,7 +25,6 @@
         "kind": { "const": "cpu" },
         "kind_version": { "const": 1 },
         "producer": { "const": "hostfacts" },
-        "per_host": false,
         "data": { "$ref": "#/$defs/cpu" }
       }
     },
@@ -36,7 +33,6 @@
         "kind": { "const": "memory" },
         "kind_version": { "const": 1 },
         "producer": { "const": "hostfacts" },
-        "per_host": { "const": ["serial", "asset_tag"] },
         "data": { "$ref": "#/$defs/memory" }
       }
     },
@@ -45,7 +41,6 @@
         "kind": { "const": "pci" },
         "kind_version": { "const": 1 },
         "producer": { "const": "hostfacts" },
-        "per_host": false,
         "data": { "$ref": "#/$defs/pci" }
       }
     },
@@ -54,7 +49,6 @@
         "kind": { "const": "block" },
         "kind_version": { "const": 1 },
         "producer": { "const": "hostfacts" },
-        "per_host": { "const": ["serial", "wwid"] },
         "data": { "$ref": "#/$defs/block" }
       }
     },
@@ -63,7 +57,6 @@
         "kind": { "const": "net" },
         "kind_version": { "const": 1 },
         "producer": { "const": "hostfacts" },
-        "per_host": { "const": ["mac_address", "permanent_mac_address", "address"] },
         "data": { "$ref": "#/$defs/net" }
       }
     }
@@ -95,13 +88,6 @@
         "generated_at": { "description": "When the facts were read.", "type": "string", "format": "date-time" },
         "producer": { "description": "Tool that wrote the record.", "type": "string", "minLength": 1 },
         "producer_version": { "description": "Version of that tool.", "type": "string", "minLength": 1 },
-        "per_host": {
-          "description": "Names of the properties in data, at any depth, whose values every host has of its own, as a serial. Whoever reads the records of many hosts then knows two servers of one model for the same thing, without knowing what the kind is. Left out when data has none.",
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
-        },
         "data": { "description": "Always an object, so that properties can be added beside a list.", "type": "object" }
       }
     },

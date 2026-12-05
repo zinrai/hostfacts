@@ -73,12 +73,6 @@ One line per kind, each a record:
 {"kind":"dmi","kind_version":1,"host":"node01","machine_id":"0123456789abcdef0123456789abcdef","generated_at":"2026-12-01T10:26:31Z","producer":"hostfacts","producer_version":"1.2.3","data":{...}}
 ```
 
-A record whose `data` has values every host has of its own, as a serial,
-names their properties in `per_host`, between `producer_version` and
-`data`: `"per_host":["serial","uuid"]` for dmi. Whoever reads the records
-of many hosts then counts two servers of one model as the same thing,
-without knowing what dmi is.
-
 Two schemas (JSON Schema 2020-12) define a record, and the tests check every
 record against both. Each stands alone.
 
@@ -117,8 +111,6 @@ express:
   shape gets another kind.
 - Hardware is referred to by the identifiers in
   [Joining facts](#joining-facts).
-- `per_host` names every property whose values each host has of its own,
-  and no other: a reader takes the rest for what hosts may have in common.
 
 Concatenating merges the records of several producers:
 

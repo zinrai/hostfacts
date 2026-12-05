@@ -21,24 +21,21 @@ type facts struct {
 
 // A collector fills its own field of facts and no other, so collectors can
 // run concurrently on one facts; data returns that field for the record.
-// perHost names the properties of its data that tell one piece of
-// hardware, or one host, from another of the same make.
 type collector struct {
 	name    string
 	version int
-	perHost []string
 	collect func(root string, f *facts) error
 	data    func(f *facts) any
 }
 
 var coreCollectors = []collector{
-	{"os", 1, nil, collectOS, func(f *facts) any { return f.OS }},
-	{"dmi", 1, []string{"serial", "uuid"}, collectDMI, func(f *facts) any { return f.DMI }},
-	{"cpu", 1, nil, collectCPU, func(f *facts) any { return f.CPU }},
-	{"memory", 1, []string{"serial", "asset_tag"}, collectMemory, func(f *facts) any { return f.Memory }},
-	{"pci", 1, nil, collectPCI, func(f *facts) any { return f.PCI }},
-	{"block", 1, []string{"serial", "wwid"}, collectBlock, func(f *facts) any { return f.Block }},
-	{"net", 1, []string{"mac_address", "permanent_mac_address", "address"}, collectNet, func(f *facts) any { return f.Net }},
+	{"os", 1, collectOS, func(f *facts) any { return f.OS }},
+	{"dmi", 1, collectDMI, func(f *facts) any { return f.DMI }},
+	{"cpu", 1, collectCPU, func(f *facts) any { return f.CPU }},
+	{"memory", 1, collectMemory, func(f *facts) any { return f.Memory }},
+	{"pci", 1, collectPCI, func(f *facts) any { return f.PCI }},
+	{"block", 1, collectBlock, func(f *facts) any { return f.Block }},
+	{"net", 1, collectNet, func(f *facts) any { return f.Net }},
 }
 
 // collect returns one record per collector, always all of them: a kind that
@@ -61,7 +58,6 @@ func collect(version, root string, timeout time.Duration) ([]record, error) {
 			GeneratedAt:     now,
 			Producer:        "hostfacts",
 			ProducerVersion: version,
-			PerHost:         c.perHost,
 			Data:            c.data(f),
 		})
 	}
