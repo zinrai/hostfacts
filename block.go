@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -82,7 +83,7 @@ func readBlockDevice(dev string, chain []sysDevice) blockDevice {
 	}
 	// With NVMe multipath the disk hangs under the subsystem, without it
 	// under the controller. Both carry the same three attributes.
-	if nvme := firstNonEmpty(nearest(chain, "nvme"), nearest(chain, "nvme-subsystem")); nvme != "" {
+	if nvme := cmp.Or(nearest(chain, "nvme"), nearest(chain, "nvme-subsystem")); nvme != "" {
 		d.Model = readAttr(filepath.Join(nvme, "model"))
 		d.Serial = readAttr(filepath.Join(nvme, "serial"))
 		d.Firmware = readAttr(filepath.Join(nvme, "firmware_rev"))
