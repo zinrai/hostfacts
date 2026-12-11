@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/zinrai/facts-record"
 )
 
 // facts holds one field per collector. Every field is set after a
@@ -41,16 +43,16 @@ var coreCollectors = []collector{
 // collect returns one record per collector, always all of them: a kind that
 // is present with an empty list says "collected, none found", which a
 // missing line could not.
-func collect(version, root string, timeout time.Duration) ([]record, error) {
+func collect(version, root string, timeout time.Duration) ([]record.Record, error) {
 	f, err := collectFacts(coreCollectors, root, timeout)
 	if err != nil {
 		return nil, err
 	}
 	// One timestamp for the run, so its records can be matched up again.
 	now := time.Now().UTC().Format(time.RFC3339)
-	records := make([]record, 0, len(coreCollectors))
+	records := make([]record.Record, 0, len(coreCollectors))
 	for _, c := range coreCollectors {
-		records = append(records, record{
+		records = append(records, record.Record{
 			Kind:            c.name,
 			KindVersion:     c.version,
 			Host:            f.OS.Hostname,

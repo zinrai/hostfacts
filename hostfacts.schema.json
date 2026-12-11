@@ -1,8 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "hostfacts record",
-  "description": "A record as hostfacts prints it: the record of record.schema.json, copied here as $defs/record so that this file stands alone, narrowed to hostfacts' kinds. producer_version is the release version such as 1.2.3, or dev for a build that is not a release.",
-  "$ref": "#/$defs/record",
+  "description": "What hostfacts decides of a record it prints: kind, kind_version, producer and data, one branch per kind. The rest of the record is the form of record.schema.json of facts-record (https://github.com/zinrai/facts-record); a record is checked against both. producer_version is the release version such as 1.2.3, or dev for a build that is not a release.",
   "oneOf": [
     {
       "properties": {
@@ -62,35 +61,6 @@
     }
   ],
   "$defs": {
-    "record": {
-      "title": "record",
-      "description": "One line of output: one kind of facts about one host. hostfacts and every other producer print records of this form, so that concatenating lines merges them.",
-      "type": "object",
-      "required": ["kind", "kind_version", "host", "machine_id", "generated_at", "producer", "producer_version", "data"],
-      "additionalProperties": false,
-      "properties": {
-        "kind": { "description": "What data describes.", "type": "string", "minLength": 1 },
-        "kind_version": {
-          "description": "Version of data for this kind. Within a version, properties are only added.",
-          "type": "integer",
-          "minimum": 1
-        },
-        "host": {
-          "description": "Kernel hostname of the host the record is about: /proc/sys/kernel/hostname, what uname -n prints. A name for people; not unique before a host is provisioned.",
-          "type": "string",
-          "minLength": 1
-        },
-        "machine_id": {
-          "description": "Content of /etc/machine-id of that host. Records with the same machine_id are about the same host.",
-          "type": "string",
-          "pattern": "^[0-9a-f]{32}$"
-        },
-        "generated_at": { "description": "When the facts were read.", "type": "string", "format": "date-time" },
-        "producer": { "description": "Tool that wrote the record.", "type": "string", "minLength": 1 },
-        "producer_version": { "description": "Version of that tool.", "type": "string", "minLength": 1 },
-        "data": { "description": "Always an object, so that properties can be added beside a list.", "type": "object" }
-      }
-    },
     "count": { "type": "integer", "minimum": 0 },
     "kernelInteger": {
       "description": "As the kernel prints it, the values it uses for unknown included, such as -1 or 255.",

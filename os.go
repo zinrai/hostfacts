@@ -2,15 +2,12 @@ package main
 
 import (
 	"bufio"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
-)
 
-var machineIDPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
+	"github.com/zinrai/facts-record"
+)
 
 type osFacts struct {
 	// Hostname and MachineID are printed on every record as host and
@@ -32,16 +29,9 @@ func collectOS(root string, f *facts) error {
 	if err != nil {
 		return err
 	}
-	// Stop, not print, without either: once lines are concatenated a record
-	// could not be told from another host's. The hostname alone does not do
-	// it: before provisioning every host is "localhost".
-	hostname := readAttr(filepath.Join(kernel, "hostname"))
-	if hostname == "" {
-		return errors.New("hostname is empty")
-	}
-	machineID := readAttr(filepath.Join(root, "etc/machine-id"))
-	if !machineIDPattern.MatchString(machineID) {
-		return fmt.Errorf("%s does not hold a machine ID (32 hex digits, see machine-id(5))", filepath.Join(root, "etc/machine-id"))
+	hostname, machineID, err := record.ReadIdentity(root)
+	if err != nil {
+		return err
 	}
 	f.OS = &osFacts{
 		Hostname:      hostname,

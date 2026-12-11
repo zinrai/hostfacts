@@ -74,12 +74,12 @@ One line per kind, each a record:
 ```
 
 Two schemas (JSON Schema 2020-12) define a record, and the tests check every
-record against both. Each stands alone.
+record against both.
 
-- [record.schema.json](record.schema.json): the form of a record, shared with
-  every other producer.
-- [hostfacts.schema.json](hostfacts.schema.json): that form narrowed to the
-  kinds hostfacts prints, with the `data` of each.
+- record.schema.json of [facts-record](https://github.com/zinrai/facts-record):
+  the form of a record, which every producer prints.
+- [hostfacts.schema.json](hostfacts.schema.json): what hostfacts decides of
+  it, the kinds it prints, with the `data` of each.
 
 hostfacts prints the kinds `os`, `dmi`, `cpu`, `memory`, `pci`, `block` and
 `net`, always all seven, and only after every one was collected: a missing
@@ -90,27 +90,16 @@ with nothing to report carries an empty list. The records of one run share
 hostfacts does not judge what the kernel reports: the values the kernel uses
 for unknown, such as `-1` or `Unknown`, are printed as they are.
 
-### Reading records over the years
-
-- Ignore properties and kinds you do not know. The schemas reject unknown
-  properties because hostfacts tests its own output with them; a consumer
-  that validated `data` the same way would break when a property is added.
-- Within a `kind_version`, properties are only added. Removing or renaming
-  one, or changing what it means, raises the `kind_version` of that kind
-  alone.
+A kind's `kind_version` is raised as
+[facts-record](https://github.com/zinrai/facts-record) says, which also
+tells how to read records over the years.
 
 ## Other producers
 
 A tool that reports what hostfacts cannot read from the kernel prints records
-too, and nothing in hostfacts needs to know it. Every line it prints must
-conform to [record.schema.json](record.schema.json). Rules the schema cannot
-express:
-
-- The kinds hostfacts prints are hostfacts' alone. A tool prints a kind that
-  already exists only when its `data` follows that kind; data of another
-  shape gets another kind.
-- Hardware is referred to by the identifiers in
-  [Joining facts](#joining-facts).
+of the form of [facts-record](https://github.com/zinrai/facts-record) too,
+and nothing in hostfacts needs to know it. It refers to hardware by the
+identifiers in [Joining facts](#joining-facts).
 
 Concatenating merges the records of several producers:
 

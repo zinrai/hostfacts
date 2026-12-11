@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"testing"
+
+	"github.com/zinrai/facts-record"
 )
 
 func TestRecordsArePrintedOnePerLineAsWritten(t *testing.T) {
-	records := []record{
+	records := []record.Record{
 		{Kind: "os", Data: map[string]string{"pretty_name": "R&D <lab> Linux"}},
 		{Kind: "dmi", Data: map[string]string{}},
 	}

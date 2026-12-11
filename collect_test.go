@@ -13,14 +13,13 @@ import (
 	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/zinrai/facts-record"
 )
 
-const (
-	// Every producer's records conform to recordSchema; hostfactsSchema
-	// narrows it to the kinds hostfacts prints.
-	recordSchema    = "record.schema.json"
-	hostfactsSchema = "hostfacts.schema.json"
-)
+// A record conforms to record.Schema, the form every producer prints, and
+// to hostfactsSchema, what hostfacts decides of it: its kinds and their
+// data.
+const hostfactsSchema = "hostfacts.schema.json"
 
 func TestBlockedCollectorIsNamedOnTimeout(t *testing.T) {
 	block := make(chan struct{})
@@ -47,53 +46,29 @@ func TestCollectorErrorStopsTheRun(t *testing.T) {
 	}
 }
 
-func TestFullHostRecordsConformToSchema(t *testing.T) {
+func TestFullHostRecordsConformToBothSchemas(t *testing.T) {
 	for _, r := range mustCollect(t, fullHost(t)) {
-		if err := validate(t, hostfactsSchema, r); err != nil {
+		if err := validateBoth(t, r); err != nil {
 			t.Errorf("%s: %#v", r.Kind, err)
 		}
 	}
 }
 
-func TestBareHostRecordsConformToSchema(t *testing.T) {
+func TestBareHostRecordsConformToBothSchemas(t *testing.T) {
 	for _, r := range mustCollect(t, bareHost(t)) {
-		if err := validate(t, hostfactsSchema, r); err != nil {
+		if err := validateBoth(t, r); err != nil {
 			t.Errorf("%s: %#v", r.Kind, err)
 		}
 	}
 }
 
-// Checked against recordSchema itself, not only the copy hostfactsSchema
-// carries: this is the file other producers are held to.
-func TestRecordsConformToTheSchemaEveryProducerFollows(t *testing.T) {
-	for _, r := range mustCollect(t, fullHost(t)) {
-		if err := validate(t, recordSchema, r); err != nil {
-			t.Errorf("%s: %#v", r.Kind, err)
-		}
-	}
-}
-
-// A consumer may validate with hostfactsSchema alone; it must then enforce
-// the record form too, here that host is not empty.
-func TestHostfactsSchemaEnforcesTheRecordForm(t *testing.T) {
-	r := mustCollect(t, bareHost(t))[0]
-	r.Host = ""
-
-	if err := validate(t, hostfactsSchema, r); err == nil {
-		t.Error("hostfacts schema accepts a record without host")
-	}
-}
-
-func TestRecordOfAnotherProducerConformsToRecordSchemaOnly(t *testing.T) {
-	raid := record{
+func TestHostfactsSchemaRejectsAKindHostfactsDoesNotPrint(t *testing.T) {
+	raid := record.Record{
 		Kind: "raid", KindVersion: 1, Host: "node01", MachineID: fakeMachineID, GeneratedAt: "2026-12-01T10:00:00Z",
 		Producer: "raid-wrapper", ProducerVersion: "1", Data: map[string]any{"controllers": []any{}},
 	}
 
-	if err := validate(t, recordSchema, raid); err != nil {
-		t.Errorf("record schema rejects another producer's record: %#v", err)
-	}
-	if err := validate(t, hostfactsSchema, raid); err == nil {
+	if err := validate(t, hostfactsSchema, mustReadFile(t, hostfactsSchema), raid); err == nil {
 		t.Error("hostfacts schema accepts a kind hostfacts does not print")
 	}
 }
@@ -127,47 +102,38 @@ func TestFullHostSetsEveryOutputField(t *testing.T) {
 	}
 }
 
-// hostfactsSchema carries its own copy of the record form so that a
-// validator needs no second file; the copy must not drift from recordSchema.
-func TestHostfactsSchemaCarriesTheRecordSchemaUnchanged(t *testing.T) {
-	want := mustReadSchema(t, recordSchema)
-	delete(want, "$schema")
-	got := mustReadSchema(t, hostfactsSchema)["$defs"].(map[string]any)["record"]
-
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("$defs/record of %s differs from %s", hostfactsSchema, recordSchema)
-	}
-}
-
 // Closed objects make the schema check catch a field the code outputs but
 // the schema does not define.
-func TestEveryObjectInBothSchemasIsClosed(t *testing.T) {
-	for _, file := range []string{recordSchema, hostfactsSchema} {
-		schema := mustReadSchema(t, file)
-		// The oneOf branches of hostfactsSchema only narrow properties of
-		// the closed record they refer to; they cannot admit a property.
-		delete(schema, "oneOf")
+func TestEveryObjectInHostfactsSchemaIsClosed(t *testing.T) {
+	schema := mustReadSchema(t, hostfactsSchema)
+	// The oneOf branches only narrow properties of the record, whose
+	// form is record.Schema's to say; data is what this schema closes.
+	delete(schema, "oneOf")
 
-		for _, path := range openObjects(schema, file+"#") {
-			t.Errorf("%s defines properties but does not set additionalProperties to false", path)
-		}
+	for _, path := range openObjects(schema, hostfactsSchema+"#") {
+		t.Errorf("%s defines properties but does not set additionalProperties to false", path)
 	}
 }
 
 func mustReadSchema(t *testing.T, file string) map[string]any {
 	t.Helper()
-	b, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
 	var schema map[string]any
-	if err := json.Unmarshal(b, &schema); err != nil {
+	if err := json.Unmarshal(mustReadFile(t, file), &schema); err != nil {
 		t.Fatal(err)
 	}
 	return schema
 }
 
-func mustCollect(t *testing.T, root string) []record {
+func mustReadFile(t *testing.T, file string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func mustCollect(t *testing.T, root string) []record.Record {
 	t.Helper()
 	records, err := collect("v0.0.0-test", root, time.Second)
 	if err != nil {
@@ -176,13 +142,28 @@ func mustCollect(t *testing.T, root string) []record {
 	return records
 }
 
+func validateBoth(t *testing.T, r record.Record) error {
+	t.Helper()
+	if err := validate(t, "record.schema.json", record.Schema, r); err != nil {
+		return err
+	}
+	return validate(t, hostfactsSchema, mustReadFile(t, hostfactsSchema), r)
+}
+
 // validate returns a *jsonschema.ValidationError; format it with %#v to see
 // every failing location, not only the root.
-func validate(t *testing.T, schemaFile string, r record) error {
+func validate(t *testing.T, name string, schemaJSON []byte, r record.Record) error {
 	t.Helper()
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
 	c := jsonschema.NewCompiler()
 	c.AssertFormat()
-	schema, err := c.Compile(schemaFile)
+	if err := c.AddResource(name, doc); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := c.Compile(name)
 	if err != nil {
 		t.Fatal(err)
 	}
